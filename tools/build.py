@@ -10,8 +10,8 @@ ASSETS = TOOLS.parent / "assets"
 INK = {"light": "#1f2328", "dark": "#f0f6fc"}  # GitHub's own text colours
 
 NAME = "Niranjan Krishnakumar"
-STACK = ["python", "postgresql", "mysql", "pandas", "numpy", "plotly", "streamlit", "docker",
-         "scikitlearn", "tensorflow", "pytorch", "espressif", "git", "linux"]
+STACK = ["python", "ollama", "huggingface", "pytorch", "tensorflow", "scikitlearn", "fastapi",
+         "postgresql", "pandas", "plotly", "streamlit", "docker", "git", "linux"]
 W = 850
 
 
@@ -57,6 +57,8 @@ def stack(ink):
 
 # Line icons for the "What I do" grid.
 ICONS = {
+    "chat": '<path d="M21 12a8 8 0 0 1-8 8H4l1.8-3.2A8 8 0 1 1 21 12zM9 10.5h8M9 14h5"/>',
+    "check": '<path d="M12 2.5l8 3v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10v-6zM8.5 12l2.5 2.5 4.5-5"/>',
     "pipeline": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
     "chart": '<path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8"/>',
     "segment": '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6.5 7-6.5s7 2.500 7 6.5M16 4.300a4 4 0 0 1 0 7.400M18.500 15c2.200 1 3.500 3 3.500 6"/>',

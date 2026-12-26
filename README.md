@@ -3,7 +3,7 @@
   <img src="assets/hero-light.svg" width="100%" alt="Niranjan Krishnakumar">
 </picture>
 
-I build data pipelines, warehouses and dashboards, and use them to answer business questions. My engineering background adds machine learning, sensor data and hardware to that. Final-year Electrical and Computer Engineering at Amrita Vishwa Vidyapeetham, Coimbatore, graduating in 2027.
+I build AI applications and the data systems behind them: retrieval-augmented LLM assistants, data pipelines, warehouses and dashboards. I also bring machine learning, sensor data and hardware. Final-year Electrical and Computer Engineering at Amrita Vishwa Vidyapeetham, Coimbatore, graduating in 2027.
 
 **[Portfolio](https://niranjan-crypt.github.io)** &nbsp;&nbsp;&nbsp; **[Repositories](https://github.com/niranjan-crypt?tab=repositories)** &nbsp;&nbsp;&nbsp; **[niranjankrishnakumar2005@gmail.com](mailto:niranjankrishnakumar2005@gmail.com)**
 
@@ -12,6 +12,24 @@ I build data pipelines, warehouses and dashboards, and use them to answer busine
 ### What I do
 
 <table>
+<tr>
+<td width="50%" valign="top">
+<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/chat-dark.svg"><img src="assets/chat-light.svg" width="28" height="28" alt=""></picture>
+<br><br>
+<b>LLM and RAG applications</b><br>
+Assistants that answer from your own documents and cite their sources, using hybrid vector and keyword search with reranking.
+<br><br>
+</td>
+<td width="50%" valign="top">
+<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/check-dark.svg"><img src="assets/check-light.svg" width="28" height="28" alt=""></picture>
+<br><br>
+<b>LLM evaluation and guardrails</b><br>
+Benchmark question sets, retrieval metrics, citation checks and refusing to answer when the evidence is weak.
+<br><br>
+</td>
+</tr>
 <tr>
 <td width="50%" valign="top">
 <br>
@@ -43,8 +61,8 @@ Segmentation, cohort retention and cross-sell analysis that show who to target a
 <br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/chip-dark.svg"><img src="assets/chip-light.svg" width="28" height="28" alt=""></picture>
 <br><br>
-<b>Machine learning and engineering</b><br>
-Computer vision, time-series models and optimisation, applied to energy, sensors and embedded hardware.
+<b>Machine learning</b><br>
+Computer vision, time-series models, explainable AI and federated learning, including models for embedded hardware.
 <br><br>
 </td>
 </tr>
@@ -66,17 +84,18 @@ IEEE EPREC 2026. A hybrid optimiser that relieves overloaded transmission lines.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg">
-  <img src="assets/stack-light.svg" width="100%" alt="Python, PostgreSQL, MySQL, pandas, NumPy, Plotly, Streamlit, Docker, scikit-learn, TensorFlow, PyTorch, ESP32, Git, Linux">
+  <img src="assets/stack-light.svg" width="100%" alt="Python, Ollama, Hugging Face, PyTorch, TensorFlow, scikit-learn, FastAPI, PostgreSQL, pandas, Plotly, Streamlit, Docker, Git, Linux">
 </picture>
 
 <table>
+<tr><td width="24%"><b>LLM and RAG</b></td><td width="76%">Gemini API, Llama, Ollama, ChromaDB, embeddings, BM25, reranking</td></tr>
 <tr><td width="24%"><b>Data</b></td><td width="76%">SQL, Python, PostgreSQL, MySQL, pandas, NumPy, ETL, dimensional modelling, data quality</td></tr>
 <tr><td width="24%"><b>Analytics</b></td><td width="76%">Power BI (DAX), Streamlit, Plotly, Excel</td></tr>
 <tr><td width="24%"><b>Cloud and tools</b></td><td width="76%">AWS, Docker, FastAPI, Git, Linux</td></tr>
-<tr><td width="24%"><b>Machine learning</b></td><td width="76%">scikit-learn, TensorFlow, PyTorch, OpenCV</td></tr>
+<tr><td width="24%"><b>Machine learning</b></td><td width="76%">scikit-learn, TensorFlow, PyTorch, OpenCV, SHAP, LIME</td></tr>
 <tr><td width="24%"><b>Engineering</b></td><td width="76%">MATLAB, C, C++, ESP32, Raspberry Pi, signal processing</td></tr>
 </table>
 
 <br>
 
-Open to roles in data engineering, analytics and go-to-market, and to research collaborations.
+Open to roles in AI engineering, data engineering, analytics and go-to-market, and to research collaborations.
