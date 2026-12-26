@@ -1,6 +1,6 @@
 """Generates the profile artwork.  pip install fonttools brotli && python3 tools/build.py"""
 import json
-from math import exp, log, pi, sin
+from math import pi, sin
 from pathlib import Path
 
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -9,7 +9,6 @@ from fontTools.ttLib import TTFont
 TOOLS = Path(__file__).resolve().parent
 ASSETS = TOOLS.parent / "assets"
 INK = {"light": "#1f2328", "dark": "#f0f6fc"}  # GitHub's own text colours
-PAPER = {"light": "#ffffff", "dark": "#0d1117"}
 
 NAME = "Niranjan Krishnakumar"
 STACK = ["python", "cplusplus", "pytorch", "tensorflow", "scikitlearn", "opencv", "numpy", "pandas",
@@ -84,77 +83,7 @@ def stack(ink):
             f'@media(prefers-reduced-motion:reduce){{path{{animation:none;opacity:.8}}}}</style>{body}</svg>')
 
 
-# Paper figures. Left: a solar panel's power curve under changing sunlight, with the tracker holding its peak.
-FW, FH = 410, 190
-
-
-def pv_curve(g):
-    """Single-diode power curve at irradiance g, as (path, peak)."""
-    a, i0 = 0.075, 2e-6
-    voc = a * log(g / i0 + 1)
-    pts = []
-    for k in range(41):
-        v = voc * (1 - (1 - k / 40) ** 1.6)
-        pts.append((14 + v * 372, FH - 16 - v * (g - i0 * (exp(v / a) - 1)) * 188))
-    return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts), min(pts, key=lambda q: q[1])
-
-
-def mppt(ink):
-    levels, hold, ease = [1.0, .62, .8, .35, .9, .5], 2, 6
-    g = []
-    for a, b in zip(levels, levels[1:] + levels[:1]):
-        g += [a] * hold + [a + (b - a) * (k / ease) ** 2 * (3 - 2 * k / ease) for k in range(ease)]
-    frames = [pv_curve(v) for v in g + g[:1]]
-    anim = lambda attr, vals: f'<animate attributeName="{attr}" dur="15s" repeatCount="indefinite" values="{";".join(vals)}"/>'
-    xs, ys = [f"{p[0]:.1f}" for _, p in frames], [f"{p[1]:.1f}" for _, p in frames]
-    ghosts = "".join(f'<path d="{pv_curve(v / 10)[0]}"/>' for v in range(2, 11))
-
-    def tracker(move):
-        m = (lambda attr, vals: anim(attr, vals)) if move else (lambda attr, vals: "")
-        base = FH - 16
-        return (f'<path d="{frames[0][0]}" stroke-width="2" stroke-linejoin="round">{m("d", [d for d, _ in frames])}</path>'
-                f'<line x1="{xs[0]}" x2="{xs[0]}" y1="{ys[0]}" y2="{base}" stroke-opacity=".5" stroke-dasharray="3 4">{m("x1", xs)}{m("x2", xs)}{m("y1", ys)}</line>'
-                f'<circle cx="{xs[0]}" cy="{ys[0]}" r="5" fill="{ink}" stroke="none">{m("cx", xs)}{m("cy", ys)}</circle>')
-
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {FW} {FH}">'
-            '<style>.still{display:none}@media(prefers-reduced-motion:reduce){.still{display:inline}.moving{display:none}}</style>'
-            f'<g fill="none" stroke="{ink}"><g stroke-opacity=".16">{ghosts}</g><path stroke-opacity=".35" d="M14 {FH - 16}H396"/>'
-            f'<g class="still">{tracker(False)}</g><g class="moving">{tracker(True)}</g></g></svg>')
-
-
-# Right: the IEEE 14-bus test network. One line overloads, then its power is rerouted over its neighbours.
-BUS = {1: (22, 72), 2: (72, 146), 3: (190, 174), 4: (196, 116), 5: (112, 96), 6: (104, 42), 7: (270, 108), 8: (338, 138),
-       9: (268, 66), 10: (216, 58), 11: (160, 54), 12: (62, 14), 13: (164, 12), 14: (320, 18)}
-LINE = [(1, 2), (1, 5), (2, 3), (2, 4), (2, 5), (3, 4), (4, 5), (4, 7), (4, 9), (5, 6), (6, 11), (6, 12), (6, 13), (7, 8),
-        (7, 9), (9, 10), (9, 14), (10, 11), (12, 13), (13, 14)]
-OVERLOADED, RELIEF = {(1, 2)}, {(1, 5), (4, 5), (2, 5)}
-GENERATORS = {1, 2, 3, 6, 8}
-
-
-def grid(ink, paper):
-    lines = flow = ""
-    for a, b in LINE:
-        (x1, y1), (x2, y2) = BUS[a], BUS[b]
-        # stretch the layout to the panel
-        d = f'd="M{x1 * 1.13:.0f} {y1}L{x2 * 1.13:.0f} {y2}"'
-        kind = "over" if (a, b) in OVERLOADED else "relief" if (a, b) in RELIEF else ""
-        lines += f'<path class="{kind}" {d}/>'
-        flow += f'<path {d}/>'
-    buses = "".join(f'<circle cx="{x * 1.13:.0f}" cy="{y}" r="{6 if n in GENERATORS else 3.5}" fill="{paper if n in GENERATORS else ink}"/>'
-                    for n, (x, y) in BUS.items())
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {FW} {FH}"><style>'
-            '.over{animation:over 9s ease-in-out infinite}.relief{animation:relief 9s ease-in-out infinite}'
-            '@keyframes over{0%,100%{stroke-width:1.5;stroke-opacity:.3}25%,42%{stroke-width:7;stroke-opacity:.9}65%,90%{stroke-width:2.5;stroke-opacity:.45}}'
-            '@keyframes relief{0%,42%,100%{stroke-width:1.5;stroke-opacity:.3}65%,90%{stroke-width:3.5;stroke-opacity:.6}}'
-            '.flow path{stroke-dasharray:0 26;animation:flow 1.8s linear infinite}@keyframes flow{to{stroke-dashoffset:-26}}'
-            '@media(prefers-reduced-motion:reduce){path{animation:none!important}}</style>'
-            f'<g fill="none" stroke="{ink}" stroke-linecap="round"><g stroke-width="1.5" stroke-opacity=".3">{lines}</g>'
-            f'<g class="flow" stroke-width="3.4">{flow}</g><g stroke-width="2">{buses}</g></g></svg>')
-
-
 ASSETS.mkdir(exist_ok=True)
 for theme, ink in INK.items():
     (ASSETS / f"hero-{theme}.svg").write_text(hero(ink))
-    (ASSETS / f"mppt-{theme}.svg").write_text(mppt(ink))
-    (ASSETS / f"grid-{theme}.svg").write_text(grid(ink, PAPER[theme]))
     (ASSETS / f"stack-{theme}.svg").write_text(stack(ink))

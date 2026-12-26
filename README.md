@@ -11,8 +11,6 @@ I build machine learning that respects physics, from governing equations to mode
 
 ### Research
 
-<a href="https://ieeexplore.ieee.org/document/11789434"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/mppt-dark.svg"><img src="assets/mppt-light.svg" width="47%" alt="A solar power curve moving with the sunlight while a tracker holds its peak"></picture></a>&nbsp;&nbsp;&nbsp;<a href="https://doi.org/10.1109/EPREC66546.2026.11412040"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/grid-dark.svg"><img src="assets/grid-light.svg" width="47%" alt="A 14-bus power network rerouting flow around an overloaded line"></picture></a>
-
 **[A Hybrid ANN and Markov Chain Model for Robust MPPT in Solar Panels](https://ieeexplore.ieee.org/document/11789434)**<br>
 IEEE SPICES 2026. A physics-informed neural network that estimates a panel's best operating voltage directly from sunlight and temperature.
 
