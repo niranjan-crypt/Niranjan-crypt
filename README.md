@@ -1,43 +1,45 @@
-<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+  <img src="assets/hero-light.svg" width="100%" alt="Niranjan Krishnakumar">
+</picture>
 
-<img src="assets/hero.svg" width="100%">
+I build machine learning that respects physics, from governing equations to models running on real hardware. Final-year Electrical and Computer Engineering at Amrita Vishwa Vidyapeetham, Coimbatore.
 
-<a href="https://niranjan-crypt.github.io"><img src="assets/pill-portfolio.svg" height="46"></a>&nbsp;&nbsp;<a href="https://github.com/niranjan-crypt?tab=repositories"><img src="assets/pill-repos.svg" height="46"></a>&nbsp;&nbsp;<a href="https://doi.org/10.1109/EPREC66546.2026.11412040"><img src="assets/pill-paper.svg" height="46"></a>
+**[Portfolio](https://niranjan-crypt.github.io)** &nbsp;&nbsp;&nbsp; **[Repositories](https://github.com/niranjan-crypt?tab=repositories)**
 
-<br><br>
+<br>
 
-<p align="center">Final-year Electrical &amp; Computer Engineering student at Amrita Vishwa Vidyapeetham, Coimbatore.<br>
-I build intelligence that respects physics — from governing equations to models that run on real hardware.<br>
-<sub>IEEE EPREC 2026 (published) &nbsp;·&nbsp; IEEE SPICES 2026 (accepted)</sub></p>
+### Research
 
-<img src="assets/pipeline.svg" width="100%">
+<a href="https://ieeexplore.ieee.org/document/11789434"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/mppt-dark.svg"><img src="assets/mppt-light.svg" width="47%" alt="A solar power curve moving with the sunlight while a tracker holds its peak"></picture></a>&nbsp;&nbsp;&nbsp;<a href="https://doi.org/10.1109/EPREC66546.2026.11412040"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/grid-dark.svg"><img src="assets/grid-light.svg" width="47%" alt="A 14-bus power network rerouting flow around an overloaded line"></picture></a>
 
-<img src="assets/d-build.svg" width="100%">
+**[A Hybrid ANN and Markov Chain Model for Robust MPPT in Solar Panels](https://ieeexplore.ieee.org/document/11789434)**<br>
+IEEE SPICES 2026. A physics-informed neural network that estimates a panel's best operating voltage directly from sunlight and temperature.
 
-<img src="assets/domains.svg" width="100%">
+**[Hybrid Optimization Based Demand Response for Congestion Management in Deregulated Power Systems](https://doi.org/10.1109/EPREC66546.2026.11412040)**<br>
+IEEE EPREC 2026. A hybrid optimiser that relieves overloaded transmission lines.
 
-<img src="assets/d-work.svg" width="100%">
+<br>
 
-<img src="assets/row1.svg" width="100%">
-<a href="https://doi.org/10.1109/EPREC66546.2026.11412040"><img src="assets/row2.svg" width="100%"></a>
-<a href="https://github.com/niranjan-crypt/Hyperspectral-Face-Identification-XAI"><img src="assets/row3.svg" width="100%"></a>
-<a href="https://github.com/niranjan-crypt/Privacy-Preserving-Federated-Learning-FL-System-for-Text-Prediction"><img src="assets/row4.svg" width="100%"></a>
-<a href="https://github.com/niranjan-crypt/IntelliPQ-AI-Based-Power-Quality-Monitoring-Fault-Detection"><img src="assets/row5.svg" width="100%"></a>
-<a href="https://github.com/niranjan-crypt/CommerceIQ"><img src="assets/row6.svg" width="100%"></a>
-<a href="https://github.com/niranjan-crypt?tab=repositories"><img src="assets/row7.svg" width="100%"></a>
+### Experience
 
-<img src="assets/d-path.svg" width="100%">
+**Larsen & Toubro**, industry intern, 2026<br>
+EV powertrain simulation, motor control, battery management and railway SCADA modelling
 
-<p align="center"><b>Larsen &amp; Toubro</b> &nbsp;·&nbsp; industry internship, 2026<br>
-<sub>EV powertrain simulation · PMSM / BLDC motor control · DC-DC converters · BMS architecture · CAN · railway SCADA modelling</sub></p>
+<br>
 
-<p align="center"><b>AWS Academy</b> &nbsp;·&nbsp; cloud foundations, 2026<br>
-<sub>cloud architecture · compute &amp; storage · networking · security</sub></p>
+### Stack
 
-<img src="assets/d-kit.svg" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg">
+  <img src="assets/stack-light.svg" width="100%" alt="Python, C++, PyTorch, TensorFlow, scikit-learn, OpenCV, NumPy, pandas, PostgreSQL, Docker, ESP32, STM32, Raspberry Pi, Linux">
+</picture>
 
-<img src="assets/toolkit.svg" width="100%">
+**Machine learning** &nbsp; PyTorch, TensorFlow, scikit-learn, OpenCV, federated learning, explainability<br>
+**Embedded** &nbsp; C, C++, ESP32, STM32, Raspberry Pi, quantised edge inference<br>
+**Power and signals** &nbsp; MATLAB, optimal power flow, MPPT, FFT, motor control<br>
+**Data** &nbsp; Python, SQL, PostgreSQL, pandas, Docker, AWS
 
-<p align="center"><sub>open to research collaborations &nbsp;·&nbsp; ML roles &nbsp;·&nbsp; data engineering challenges</sub></p>
+<br>
 
-</div>
+Open to research collaborations and roles in machine learning and data engineering.

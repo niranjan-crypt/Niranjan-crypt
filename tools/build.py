@@ -1,377 +1,160 @@
-"""Profile README generator.  Edit ROWS / DOMAINS / copy below, then run:  python3 tools/build.py ."""
-import os, sys, io, re, math, random, base64
-from functools import lru_cache
-from xml.sax.saxutils import escape as E, unescape as UE
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, "lib"))
-from fontTools import subset
+"""Generates the profile artwork.  pip install fonttools brotli && python3 tools/build.py"""
+import json
+from math import exp, log, pi, sin
+from pathlib import Path
+
+from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
-random.seed(11)
-ROOT = sys.argv[1] if len(sys.argv) > 1 else "/mnt/user-data/outputs/profile4"
-A = f"{ROOT}/assets"
-os.makedirs(A, exist_ok=True)
-U = "niranjan-crypt"
-SITE = f"https://{U}.github.io"
 
-# ------------------------------------------------------------------ fonts (embedded into every SVG, subset to the glyphs used)
-FONTS = {
-    "NK Sans": {
-        400: "Inter-Regular.woff2",
-        500: "Inter-Medium.woff2",
-        700: "InterDisplay-Bold.woff2",
-        800: "InterDisplay-ExtraBold.woff2",
-    },
-    "NK Mono": {
-        400: "jetbrains-mono-latin-400-normal.woff2",
-        700: "jetbrains-mono-latin-700-normal.woff2",
-    },
-    "NK Italic": {
-        400: "Inter-Italic.woff2",
-    },
-}
-MONO = "font-family:'NK Mono','JetBrains Mono','SF Mono',Menlo,Consolas,monospace"
-SANS = "font-family:'NK Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif"
-ITALIC = "font-family:'NK Italic','Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-style:italic"
+TOOLS = Path(__file__).resolve().parent
+ASSETS = TOOLS.parent / "assets"
+INK = {"light": "#1f2328", "dark": "#f0f6fc"}  # GitHub's own text colours
+PAPER = {"light": "#ffffff", "dark": "#0d1117"}
+
+NAME = "Niranjan Krishnakumar"
+STACK = ["python", "cplusplus", "pytorch", "tensorflow", "scikitlearn", "opencv", "numpy", "pandas",
+         "postgresql", "docker", "espressif", "stmicroelectronics", "raspberrypi", "linux"]
+W = 850
 
 
-@lru_cache(None)
-def subset_b64(fn, chars):
-    opts = subset.Options(); opts.flavor = "woff2"; opts.layout_features = ["kern"]; opts.notdef_outline = True
-    font = subset.load_font(os.path.join(HERE, "fonts", fn), opts)
-    sub = subset.Subsetter(opts); sub.populate(text=chars); sub.subset(font)
-    buf = io.BytesIO(); font.flavor = "woff2"; font.save(buf)
-    return base64.b64encode(buf.getvalue()).decode()
+def text_path(text, size, x, y):
+    """Outline text so it renders identically everywhere, with no font loading."""
+    font = TTFont(TOOLS / "fonts/HostGrotesk-SemiBold.woff2")
+    glyphs, cmap, scale = font.getGlyphSet(), font.getBestCmap(), size / font["head"].unitsPerEm
+    out, pos = "", 0
+    for ch in text:
+        glyph, pen = glyphs[cmap[ord(ch)]], SVGPathPen(glyphs, lambda v: f"{v:.0f}")
+        glyph.draw(pen)
+        if pen.getCommands():
+            out += f'<path pathLength="1" style="animation-delay:{len(out) and pos * scale / 700:.2f}s" transform="translate({pos:.0f})" d="{pen.getCommands()}"/>'
+        pos += glyph.width - 0.025 * font["head"].unitsPerEm
+    return f'<g transform="translate({x} {y}) scale({scale:.5f} {-scale:.5f})">{out}</g>', pos * scale
 
 
-def embed(s):
-    txt = "".join(re.sub(r"<[^>]+>", "", t) for t in re.findall(r"<text[^>]*>(.*?)</text>", s, re.S))
-    chars = "".join(sorted(set(UE(txt)) | set(" .·-")))
-    faces = ""
-    for fam, ws in FONTS.items():
-        if f"'{fam}'" not in s: continue
-        for wgt, fn in ws.items():
-            st = "italic" if "italic" in fn else "normal"
-            faces += f"@font-face{{font-family:'{fam}';font-weight:{wgt};font-style:{st};src:url(data:font/woff2;base64,{subset_b64(fn, chars)}) format('woff2')}}"
-    return s.replace("<style>", "<style>" + faces, 1)
+# Hero: a distorted waveform that resolves into a clean sine from left to right.
+LINES, FRAMES, POINTS, LOOP = 16, 12, 44, 14
+MID, AMP = 206, 40
 
 
-@lru_cache(None)
-def _font(fn):
-    return TTFont(os.path.join(HERE, "fonts", fn))
+def wave(i, frame):
+    t, u = 2 * pi * frame / FRAMES, i / (LINES - 1) - 0.5
+
+    def y(x):
+        p = x / W
+        noise = max(0, 1 - p / 0.80) ** 1.7
+        a = 2 * pi * p
+        clean = AMP * sin(2.5 * a - t)
+        harmonics = (26 * sin(5.5 * a + t + 5 * u) + 19 * sin(8.5 * a - t + 11 * u)
+                     + 11 * sin(12.5 * a + t - 17 * u) + 58 * u)
+        return MID + clean * (1 - 0.35 * noise) + noise * harmonics
+
+    step = W / POINTS
+    d = f"M0 {y(0):.1f}"
+    for k in range(1, POINTS + 1):
+        x = k * step
+        slope = (y(x + 1) - y(x - 1)) / 2
+        d += f"S{x - step / 3:.0f} {y(x) - slope * step / 3:.1f} {x:.0f} {y(x):.1f}"
+    return d
 
 
-def advances(fn, text, size):
-    f = _font(fn); cm = f.getBestCmap(); hm = f["hmtx"]; upm = f["head"].unitsPerEm
-    return [hm[cm[ord(c)]][0] * size / upm if ord(c) in cm else size * .6 for c in text]
+def hero(ink):
+    name, _ = text_path(NAME, 68, -3, 66)
+    still = moving = ""
+    for i in range(LINES):
+        frames = [wave(i, f) for f in range(FRAMES)]
+        still += f'<path d="{frames[0]}"/>'
+        moving += (f'<path d="{frames[0]}"><animate attributeName="d" dur="{LOOP}s" repeatCount="indefinite" '
+                   f'values="{";".join(frames + frames[:1])}"/></path>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 310" role="img" aria-label="{NAME}">'
+            '<style>.still{display:none}'
+            '.name path{stroke-width:14;stroke-dasharray:1;animation:draw 2.2s ease-in-out both}'
+            '@keyframes draw{0%{stroke-dashoffset:1;fill-opacity:0}60%{stroke-dashoffset:0;fill-opacity:0;stroke-opacity:1}100%{stroke-dashoffset:0;fill-opacity:1;stroke-opacity:0}}'
+            '@media(prefers-reduced-motion:reduce){.still{display:inline}.moving{display:none}.name path{animation:none;stroke:none}}</style>'
+            f'<g class="name" fill="{ink}" stroke="{ink}">{name}</g>'
+            f'<g fill="none" stroke="{ink}" stroke-opacity=".3" stroke-width="1"><g class="still">{still}</g><g class="moving">{moving}</g></g></svg>')
 
 
-# ------------------------------------------------------------------ palette + shared svg helpers
-CYAN, SKY, BLUE, INDIGO = "#00F0FF", "#38BDF8", "#3B82F6", "#6366F1"
-ICE = "#E0F2FE"
-DUSTC = ["#FFFFFF", CYAN, SKY, BLUE, ICE]
+def stack(ink):
+    icons, size = json.loads((TOOLS / "icons.json").read_text()), 30
+    gap = (W - size) / (len(STACK) - 1)
+    body = "".join(f'<g transform="translate({i * gap:.1f} 9) scale({size / 24})"><path style="animation-delay:{i * .16:.2f}s" d="{icons[k]}"/></g>'
+                   for i, k in enumerate(STACK))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 48" fill="{ink}">'
+            '<style>path{opacity:.5;animation:pass 7s ease-in-out infinite}@keyframes pass{0%,22%,100%{opacity:.5}9%{opacity:1}}'
+            f'@media(prefers-reduced-motion:reduce){{path{{animation:none;opacity:.8}}}}</style>{body}</svg>')
 
 
-def svg(w, h, body, defs="", css="", fade_x=.06, fade_y=0.0, mask=True):
-    fx = fy = ""; o = c = ""
-    if mask:
-        fx = (f'<linearGradient id="fx"><stop offset="0" stop-color="#000"/><stop offset="{fade_x}" stop-color="#fff"/><stop offset="{1-fade_x}" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>'
-              f'<mask id="mx" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}"><rect width="{w}" height="{h}" fill="url(#fx)"/></mask>')
-        o, c = '<g mask="url(#mx)">', "</g>"
-        if fade_y:
-            fy = (f'<linearGradient id="fy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="{fade_y}" stop-color="#fff"/><stop offset="{1-fade_y}" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>'
-                  f'<mask id="my" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}"><rect width="{w}" height="{h}" fill="url(#fy)"/></mask>')
-            o += '<g mask="url(#my)">'; c += "</g>"
-    out = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">'
-           f'<defs>{fx}{fy}{defs}</defs><style>text{{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;}}{css}</style>{o}{body}{c}</svg>')
-    return embed(out)
+# Paper figures. Left: a solar panel's power curve under changing sunlight, with the tracker holding its peak.
+FW, FH = 410, 190
 
 
-LG = (f'<linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0">'
-      f'<stop offset="0" stop-color="{CYAN}" stop-opacity="0"/><stop offset=".25" stop-color="{CYAN}" stop-opacity=".95"/>'
-      f'<stop offset=".5" stop-color="{SKY}"/><stop offset=".75" stop-color="{BLUE}" stop-opacity=".95"/>'
-      f'<stop offset="1" stop-color="{INDIGO}" stop-opacity="0"/></linearGradient>')
-SPLINE = 'calcMode="spline" keyTimes="0;.33;.66;1" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1"'
-EASE = 'calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"'
-
-
-def wave_d(base, amp, lam, ph, W=1200):
+def pv_curve(g):
+    """Single-diode power curve at irradiance g, as (path, peak)."""
+    a, i0 = 0.075, 2e-6
+    voc = a * log(g / i0 + 1)
     pts = []
-    for x in range(-20, W + 21, 8):
-        t = .35 + .65 * math.sin(math.pi * min(max(x, 0), W) / W)
-        y = base + amp * t * math.sin(2 * math.pi * x / lam + ph) + amp * .35 * t * math.sin(2 * math.pi * x / (lam * .53) + ph * 1.7)
-        pts.append(f"{x} {y:.1f}")
-    return "M" + " L".join(pts)
+    for k in range(41):
+        v = voc * (1 - (1 - k / 40) ** 1.6)
+        pts.append((14 + v * 372, FH - 16 - v * (g - i0 * (exp(v / a) - 1)) * 188))
+    return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts), min(pts, key=lambda q: q[1])
 
 
-def waves(n, y0, spread, amp, op=(.10, .55)):
-    out = ""
-    for i in range(n):
-        k = i / (n - 1)
-        base, a = y0 + i * spread, amp * (.6 + .8 * k)
-        lam, ph, dur = random.uniform(650, 950), random.uniform(0, 6.28), random.uniform(16, 28)
-        ds = [wave_d(base, a, lam, ph + j * 2.1) for j in range(3)]
-        o = op[0] + (op[1] - op[0]) * k
-        out += (f'<path d="{ds[0]}" fill="none" stroke="url(#lg)" stroke-width="1" opacity="{o:.2f}">'
-                f'<animate attributeName="d" values="{";".join([ds[0], ds[1], ds[2], ds[0]])}" dur="{dur:.1f}s" repeatCount="indefinite" {SPLINE}/></path>')
-    return out
+def mppt(ink):
+    levels, hold, ease = [1.0, .62, .8, .35, .9, .5], 2, 6
+    g = []
+    for a, b in zip(levels, levels[1:] + levels[:1]):
+        g += [a] * hold + [a + (b - a) * (k / ease) ** 2 * (3 - 2 * k / ease) for k in range(ease)]
+    frames = [pv_curve(v) for v in g + g[:1]]
+    anim = lambda attr, vals: f'<animate attributeName="{attr}" dur="15s" repeatCount="indefinite" values="{";".join(vals)}"/>'
+    xs, ys = [f"{p[0]:.1f}" for _, p in frames], [f"{p[1]:.1f}" for _, p in frames]
+    ghosts = "".join(f'<path d="{pv_curve(v / 10)[0]}"/>' for v in range(2, 11))
+
+    def tracker(move):
+        m = (lambda attr, vals: anim(attr, vals)) if move else (lambda attr, vals: "")
+        base = FH - 16
+        return (f'<path d="{frames[0][0]}" stroke-width="2" stroke-linejoin="round">{m("d", [d for d, _ in frames])}</path>'
+                f'<line x1="{xs[0]}" x2="{xs[0]}" y1="{ys[0]}" y2="{base}" stroke-opacity=".5" stroke-dasharray="3 4">{m("x1", xs)}{m("x2", xs)}{m("y1", ys)}</line>'
+                f'<circle cx="{xs[0]}" cy="{ys[0]}" r="5" fill="{ink}" stroke="none">{m("cx", xs)}{m("cy", ys)}</circle>')
+
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {FW} {FH}">'
+            '<style>.still{display:none}@media(prefers-reduced-motion:reduce){.still{display:inline}.moving{display:none}}</style>'
+            f'<g fill="none" stroke="{ink}"><g stroke-opacity=".16">{ghosts}</g><path stroke-opacity=".35" d="M14 {FH - 16}H396"/>'
+            f'<g class="still">{tracker(False)}</g><g class="moving">{tracker(True)}</g></g></svg>')
 
 
-# ------------------------------------------------------------------ copy (edit freely)
-NAME = "NIRANJAN KRISHNAKUMAR"
-TAGLINES = ["physics-informed intelligence", "vision that explains itself", "learning that stays private", "algorithms that meet hardware"]
-ROWS = [  # (index, title, description, right label, link)
-    ("01", "Physics-Informed MPPT", "Diode-physics features + 300-state Markov weather drive a neural tracker · R² 0.9994", "IEEE SPICES 2026", None),
-    ("02", "Congestion Management", "Tri-hybrid OOA · KHA · SHO optimizer over a DC-OPF sensitivity framework", "IEEE EPREC 2026", "https://doi.org/10.1109/EPREC66546.2026.11412040"),
-    ("03", "Hyperspectral Face ID", "1,200+ bands · PUMA band selection · 3D-CNN + ArcFace · SHAP / LIME / Grad-CAM++", "COMPUTER VISION", f"https://github.com/{U}/Hyperspectral-Face-Identification-XAI"),
-    ("04", "Federated Text AI", "Flower + FedAvg · resource-aware clients · Fernet-encrypted LSTM next-word prediction", "PRIVATE LEARNING", f"https://github.com/{U}/Privacy-Preserving-Federated-Learning-FL-System-for-Text-Prediction"),
-    ("05", "IntelliPQ", "FFT · THD · IEEE 1159 / 519 rules + 1D-CNN / BiLSTM with neuro-symbolic arbitration", "POWER QUALITY", f"https://github.com/{U}/IntelliPQ-AI-Based-Power-Quality-Monitoring-Fault-Detection"),
-    ("06", "CommerceIQ", "1.5M-record ETL · star-schema warehouse · 22 quality checks · 5.35× faster queries", "DATA ENGINEERING", f"https://github.com/{U}/CommerceIQ"),
-    ("··", "All repositories", "Smart glove, MRI segmentation, transmission-fault vision, formal verification and more", "GITHUB", f"https://github.com/{U}?tab=repositories"),
-]
-DOMAINS = [
-    ("Physics-informed AI", "governing equations as features", "MPPT · DC-OPF · Markov validation"),
-    ("Vision & explainability", "hyperspectral · 3D-CNN · ArcFace", "SHAP · LIME · Grad-CAM++"),
-    ("Private learning", "federated LSTM · Flower · FedAvg", "encrypted, resource-aware clients"),
-    ("Power & embedded", "power quality · EV · BMS · SCADA", "ESP32 · STM32 · edge AI"),
-]
+# Right: the IEEE 14-bus test network. One line overloads, then its power is rerouted over its neighbours.
+BUS = {1: (22, 72), 2: (72, 146), 3: (190, 174), 4: (196, 116), 5: (112, 96), 6: (104, 42), 7: (270, 108), 8: (338, 138),
+       9: (268, 66), 10: (216, 58), 11: (160, 54), 12: (62, 14), 13: (164, 12), 14: (320, 18)}
+LINE = [(1, 2), (1, 5), (2, 3), (2, 4), (2, 5), (3, 4), (4, 5), (4, 7), (4, 9), (5, 6), (6, 11), (6, 12), (6, 13), (7, 8),
+        (7, 9), (9, 10), (9, 14), (10, 11), (12, 13), (13, 14)]
+OVERLOADED, RELIEF = {(1, 2)}, {(1, 5), (4, 5), (2, 5)}
+GENERATORS = {1, 2, 3, 6, 8}
 
 
-# ------------------------------------------------------------------ hero
-def hero():
-    W, H = 1200, 520
-    blobs = ""
-    for cx, cy, rx, ry, col, op, tx, ty, dur in [(280, 120, 330, 85, CYAN, .20, 160, 30, 19), (760, 150, 360, 95, BLUE, .22, -170, 20, 23),
-                                                 (1000, 100, 260, 70, SKY, .20, -120, 40, 17), (560, 190, 300, 60, INDIGO, .15, 100, -20, 21)]:
-        blobs += (f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{col}" opacity="{op}"><animateTransform attributeName="transform" type="translate" '
-                  f'values="0 0;{tx} {ty};0 0" dur="{dur}s" repeatCount="indefinite" {EASE}/></ellipse>')
-    dust = ""
-    for _ in range(34):
-        x, y, r = random.randint(30, 1170), random.randint(30, 400), round(random.uniform(.6, 1.5), 1)
-        d, b = random.uniform(4, 9), random.uniform(0, 8)
-        dust += (f'<circle cx="{x}" cy="{y}" r="{r}" fill="{random.choice(DUSTC)}" opacity=".15"><animate attributeName="opacity" values=".08;.8;.08" dur="{d:.1f}s" begin="-{b:.1f}s" repeatCount="indefinite"/>'
-                 f'<animateTransform attributeName="transform" type="translate" values="0 0;{random.randint(-18,18)} {random.randint(-24,-6)};0 0" dur="{d*2:.1f}s" repeatCount="indefinite"/></circle>')
-    # name: every letter placed from real font metrics, then rises in with a stagger
-    size, track, y = 68, 5.5, 238
-    adv = advances(FONTS["NK Sans"][800], NAME, size)
-    x = 600 - (sum(adv) + track * (len(NAME) - 1)) / 2
-    letters = ""
-    for i, (c, a) in enumerate(zip(NAME, adv)):
-        cx = x + a / 2; x += a + track
-        if c != " ":
-            letters += f'<text class="ch" style="animation-delay:{.25 + i*.04:.2f}s;{SANS}" x="{cx:.1f}" y="{y}" text-anchor="middle" font-size="{size}" font-weight="800" fill="#FFFFFF">{c}</text>'
-    tl = "".join(f'<text class="tg" style="animation-delay:{i*4}s;{SANS}" x="600" y="290" text-anchor="middle" font-size="25" font-weight="400" letter-spacing="1" fill="#7DD3FC">{E(t)}</text>' for i, t in enumerate(TAGLINES))
-    defs = (LG + '<filter id="bl" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="55"/></filter>')
-    css = (".ch{animation:rise 1.2s cubic-bezier(.2,.8,.2,1) backwards}.sm{animation:rise 2s .8s cubic-bezier(.2,.8,.2,1) backwards}"
-           "@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}"
-           ".tg{opacity:0;animation:cy 16s cubic-bezier(.4,0,.2,1) infinite}@keyframes cy{0%{opacity:0;transform:translateY(8px)}6%,21%{opacity:1;transform:translateY(0)}27%,100%{opacity:0;transform:translateY(-6px)}}")
-    body = (f'<g filter="url(#bl)">{blobs}</g>{dust}'
-            f'<g id="wv">{waves(14, 360, 8, 20, op=(.08, .40))}</g>'
-            f'<text class="sm" x="600" y="146" text-anchor="middle" style="{MONO}" font-size="13" font-weight="600" letter-spacing="6" fill="#94A3B8">ELECTRICAL &amp; COMPUTER ENGINEERING · B.TECH 2027</text>'
-            f'<g>{letters}</g>{tl}')
-    return svg(W, H, body, defs, css, fade_x=.08, fade_y=.12)
+def grid(ink, paper):
+    lines = flow = ""
+    for a, b in LINE:
+        (x1, y1), (x2, y2) = BUS[a], BUS[b]
+        # stretch the layout to the panel
+        d = f'd="M{x1 * 1.13:.0f} {y1}L{x2 * 1.13:.0f} {y2}"'
+        kind = "over" if (a, b) in OVERLOADED else "relief" if (a, b) in RELIEF else ""
+        lines += f'<path class="{kind}" {d}/>'
+        flow += f'<path {d}/>'
+    buses = "".join(f'<circle cx="{x * 1.13:.0f}" cy="{y}" r="{6 if n in GENERATORS else 3.5}" fill="{paper if n in GENERATORS else ink}"/>'
+                    for n, (x, y) in BUS.items())
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {FW} {FH}"><style>'
+            '.over{animation:over 9s ease-in-out infinite}.relief{animation:relief 9s ease-in-out infinite}'
+            '@keyframes over{0%,100%{stroke-width:1.5;stroke-opacity:.3}25%,42%{stroke-width:7;stroke-opacity:.9}65%,90%{stroke-width:2.5;stroke-opacity:.45}}'
+            '@keyframes relief{0%,42%,100%{stroke-width:1.5;stroke-opacity:.3}65%,90%{stroke-width:3.5;stroke-opacity:.6}}'
+            '.flow path{stroke-dasharray:0 26;animation:flow 1.8s linear infinite}@keyframes flow{to{stroke-dashoffset:-26}}'
+            '@media(prefers-reduced-motion:reduce){path{animation:none!important}}</style>'
+            f'<g fill="none" stroke="{ink}" stroke-linecap="round"><g stroke-width="1.5" stroke-opacity=".3">{lines}</g>'
+            f'<g class="flow" stroke-width="3.4">{flow}</g><g stroke-width="2">{buses}</g></g></svg>')
 
 
-# ------------------------------------------------------------------ pill buttons
-def pill(label, accent=False, delay=0):
-    pad = 5
-    inner_h = 44; r = inner_h / 2
-    inner_w = round(len(label) * 11.4 + 78)
-    w = inner_w + 2 * pad
-    h = inner_h + 2 * pad
-    col = SKY if accent else CYAN
-    x0, y0 = pad + r, pad + 1
-    x1, y1 = pad + inner_w - r, pad + inner_h - 1
-    path = f"M{x0} {y0}H{x1}A{r-1} {r-1} 0 0 1 {x1} {y1}H{x0}A{r-1} {r-1} 0 0 1 {x0} {y0}Z"
-    defs = (f'<linearGradient id="pg" gradientUnits="userSpaceOnUse" x1="{pad}" y1="0" x2="{pad+inner_w}" y2="0"><stop offset="0" stop-color="{CYAN}"/><stop offset="1" stop-color="{SKY}"/></linearGradient>'
-            '<filter id="pf" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>')
-    body = (f'<path d="{path}" fill="#0D1117" stroke="{col}" stroke-opacity=".55" stroke-width="1.3"/>'
-            f'<g><animateMotion dur="6s" begin="{delay}s" repeatCount="indefinite" path="{path}"/><circle r="5" fill="{col}" opacity=".6" filter="url(#pf)"/><circle r="2.2" fill="#fff"/></g>'
-            f'<text x="{pad + inner_w/2 - 8}" y="{pad + 27}" text-anchor="middle" style="{MONO}" font-size="12" font-weight="700" letter-spacing="3" fill="#FFFFFF">{E(label)}</text>'
-            f'<text x="{pad + inner_w - 28}" y="{pad + 27.5}" text-anchor="middle" style="{MONO}" font-size="13" font-weight="700" fill="{col}">↗</text>')
-    return svg(w, h, body, defs, mask=False)
-
-
-# ------------------------------------------------------------------ pipeline: equations -> intelligence -> silicon
-def pipeline():
-    W, H = 1200, 390
-    X0, Y0, PW, PH = 70, 250, 250, 165
-    states = [(1.0, .95), (.60, .80), (.82, .90)]
-    ds, fs, peaks = [], [], []
-    for s, vx in states:
-        pts, best = [], (0, 0, -1)
-        for k in range(61):
-            v = k / 60
-            p = s * v * (1 - v ** 9) / .697
-            x, y = X0 + v * vx * PW, Y0 - p * PH
-            pts.append(f"{x:.1f} {y:.1f}")
-            if Y0 - y > best[2]: best = (x, y, Y0 - y)
-        ds.append("M" + " L".join(pts)); fs.append("M" + " L".join(pts) + f" L{X0 + vx*PW:.1f} {Y0} L{X0} {Y0}Z"); peaks.append(best)
-    def cyc(seq): return ";".join(str(round(v, 1)) for v in [*seq, seq[0]])
-    dv = lambda a: ";".join([a[0], a[1], a[2], a[0]])
-    defs = (LG + f'<linearGradient id="cv" gradientUnits="userSpaceOnUse" x1="{X0}" y1="0" x2="{X0+PW}" y2="0"><stop offset="0" stop-color="{CYAN}"/><stop offset="1" stop-color="{SKY}"/></linearGradient>'
-            '<filter id="pf" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>')
-    css = ".fl{animation:fl 1.4s linear infinite}@keyframes fl{to{stroke-dashoffset:-28}}"
-    b = f'<text x="600" y="36" text-anchor="middle" style="{MONO}" font-size="11" letter-spacing="8" fill="#6B6B75">FROM EQUATIONS TO SILICON</text>'
-    # stage 1 · physics
-    b += ''.join(f'<path d="M{X0} {Y0 - g*41}H{X0+PW}" stroke="#1D2022" stroke-dasharray="2 6"/>' for g in (1, 2, 3))
-    b += f'<path d="M{X0} {Y0}H{X0+PW+14}M{X0} {Y0}V{Y0-PH-18}" stroke="#3A3E40" stroke-width="1.4"/>'
-    b += f'<text x="{X0+PW+16}" y="{Y0+16}" style="{MONO}" font-size="11" fill="#6B6B75">V</text><text x="{X0-18}" y="{Y0-PH-14}" style="{MONO}" font-size="11" fill="#6B6B75">P</text>'
-    b += (f'<path d="{fs[0]}" fill="{CYAN}" opacity=".07"><animate attributeName="d" values="{dv(fs)}" dur="9s" repeatCount="indefinite" {SPLINE}/></path>'
-          f'<path d="{ds[0]}" fill="none" stroke="url(#cv)" stroke-width="2.2" stroke-linecap="round"><animate attributeName="d" values="{dv(ds)}" dur="9s" repeatCount="indefinite" {SPLINE}/></path>')
-    px, py = [p[0] for p in peaks], [p[1] for p in peaks]
-    anim = lambda attr, seq: f'<animate attributeName="{attr}" values="{cyc(seq)}" dur="9s" repeatCount="indefinite" {SPLINE}/>'
-    b += (f'<line x1="{px[0]:.1f}" x2="{px[0]:.1f}" y1="{py[0]:.1f}" y2="{Y0}" stroke="{SKY}" stroke-opacity=".6" stroke-dasharray="3 4">{anim("x1", px)}{anim("x2", px)}{anim("y1", py)}</line>'
-          f'<circle cx="{px[0]:.1f}" cy="{py[0]:.1f}" r="11" fill="{CYAN}" opacity=".35" filter="url(#pf)">{anim("cx", px)}{anim("cy", py)}</circle>'
-          f'<circle cx="{px[0]:.1f}" cy="{py[0]:.1f}" r="4.5" fill="{CYAN}">{anim("cx", px)}{anim("cy", py)}</circle>'
-          f'<text x="{px[0]+12:.1f}" y="{py[0]-10:.1f}" style="{MONO}" font-size="11" font-weight="700" fill="{CYAN}">MPP{anim("x", [p + 12 for p in px])}{anim("y", [p - 10 for p in py])}</text>')
-    # stage 2 · intelligence
-    xs, counts, cyy = [470, 550, 630, 710], [3, 5, 5, 2], 160
-    pos = [[(x, cyy + (i - (n - 1) / 2) * 38) for i in range(n)] for x, n in zip(xs, counts)]
-    for l in range(3):
-        for (x1, y1) in pos[l]:
-            for (x2, y2) in pos[l + 1]:
-                b += f'<path d="M{x1} {y1:.0f}L{x2} {y2:.0f}" stroke="{BLUE}" stroke-opacity=".16"/>'
-    for l in range(3):
-        for k in range(5):
-            (x1, y1), (x2, y2) = random.choice(pos[l]), random.choice(pos[l + 1])
-            b += (f'<circle r="2.4" fill="{CYAN}"><animateMotion dur="2.4s" begin="-{random.uniform(0, 2.4):.2f}s" repeatCount="indefinite" path="M{x1} {y1:.0f}L{x2} {y2:.0f}"/>'
-                  f'<animate attributeName="opacity" values="0;1;1;0" dur="2.4s" begin="0s" repeatCount="indefinite"/></circle>')
-    for l, layer in enumerate(pos):
-        for (x, y) in layer:
-            b += (f'<circle cx="{x}" cy="{y:.0f}" r="7.5" fill="#0D1117" stroke="{BLUE}" stroke-width="1.4"/>'
-                  f'<circle cx="{x}" cy="{y:.0f}" r="3" fill="{BLUE}"><animate attributeName="fill" values="{BLUE};{CYAN};{BLUE}" dur="3.2s" begin="{l*.5}s" repeatCount="indefinite"/>'
-                  f'<animate attributeName="r" values="2.6;4.8;2.6" dur="3.2s" begin="{l*.5}s" repeatCount="indefinite"/></circle>')
-    # stage 3 · hardware
-    cx, cy2 = 1000, 160
-    for k in range(3):
-        y = 140 + k * 20
-        b += f'<path d="M905 {y}H958" stroke="#2B2F31" stroke-width="1.5"/><circle r="2.2" fill="{SKY}"><animateMotion dur="1.8s" begin="-{k*.5}s" repeatCount="indefinite" path="M905 {y}H958"/></circle>'
-    b += (f'<circle cx="{cx}" cy="{cy2}" r="88" fill="none" stroke="{SKY}" stroke-opacity=".55" stroke-dasharray="3 10"><animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy2}" to="360 {cx} {cy2}" dur="26s" repeatCount="indefinite"/></circle>'
-          f'<circle cx="{cx}" cy="{cy2}" r="74" fill="none" stroke="{CYAN}" stroke-opacity=".45" stroke-dasharray="1 7"><animateTransform attributeName="transform" type="rotate" from="360 {cx} {cy2}" to="0 {cx} {cy2}" dur="38s" repeatCount="indefinite"/></circle>')
-    for i in range(5):
-        o = 972 + i * 14
-        b += f'<path d="M{o} 120v-11M{o} 200v11M960 {o-852}h-11M1040 {o-852}h11" stroke="{BLUE}" stroke-width="2" stroke-linecap="round"/>'
-    b += (f'<rect x="960" y="120" width="80" height="80" rx="11" fill="#0D1117" stroke="{BLUE}" stroke-width="1.6"/>'
-          f'<rect x="976" y="136" width="48" height="48" rx="7" fill="{BLUE}" opacity=".14" stroke="{SKY}" stroke-width="1.2"><animate attributeName="opacity" values=".12;.45;.12" dur="2.2s" repeatCount="indefinite"/></rect>'
-          f'<text x="1000" y="165" text-anchor="middle" style="{MONO}" font-size="13" font-weight="700" fill="{CYAN}">MCU</text>'
-          f'<circle cx="1033" cy="193" r="2" fill="{CYAN}"><animate attributeName="opacity" values="1;.1;1" dur="1.2s" repeatCount="indefinite"/></circle>')
-    # connectors
-    for x1, x2 in [(345, 448), (728, 898)]:
-        b += (f'<path d="M{x1} 160H{x2-8}" class="fl" stroke="{SKY}" stroke-opacity=".8" stroke-width="1.6" stroke-dasharray="6 8"/>'
-              f'<path d="M{x2-9} 154L{x2} 160L{x2-9} 166" fill="none" stroke="{SKY}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>')
-    # captions
-    for x, t, s1, s2 in [(195, "PHYSICS", "diode-physics features", "Markov-chain weather"), (590, "INTELLIGENCE", "ANN · CNN · LSTM", "federated · explainable"), (1000, "HARDWARE", "ESP32 · STM32 · Pi 4", "INT8 edge inference")]:
-        b += (f'<text x="{x}" y="304" text-anchor="middle" style="{MONO}" font-size="13" font-weight="700" letter-spacing="5" fill="{SKY}">{t}</text>'
-              f'<text x="{x}" y="328" text-anchor="middle" style="{MONO}" font-size="12" font-weight="500" fill="#CBD5E1">{s1}</text>'
-              f'<text x="{x}" y="348" text-anchor="middle" style="{MONO}" font-size="11.5" fill="#94A3B8">{s2}</text>')
-    return svg(W, H, b, defs, css, fade_x=.04)
-
-
-# ------------------------------------------------------------------ dividers, rows, domains, footer
-def divider(label=""):
-    W, H = 1200, 70
-    ds = [wave_d(35, 7, 700, j * 2.1) for j in range(3)]
-    gw = len(label) * 14 + 56
-    defs = LG + (f'<mask id="gp" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{H}"><rect width="{W}" height="{H}" fill="#fff"/><rect x="{600 - gw/2}" y="0" width="{gw}" height="{H}" fill="#000"/></mask>' if label else "")
-    txt = f'<text x="600" y="40" text-anchor="middle" style="{MONO}" font-size="13" font-weight="700" letter-spacing="5" fill="{SKY}">{E(label.upper())}</text>' if label else ""
-    body = (f'<path d="{ds[0]}" fill="none" stroke="url(#lg)" stroke-width="1.4" opacity=".85" mask="url(#gp)"><animate attributeName="d" values="{";".join([ds[0], ds[1], ds[2], ds[0]])}" dur="14s" repeatCount="indefinite" {SPLINE}/></path>{txt}')
-    return svg(W, H, body, defs, fade_x=.1)
-
-
-def row(idx, title, desc, tag, last=False, delay=0):
-    W, H = 1200, 122
-    defs = (f'<linearGradient id="sw" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="320" y2="0"><stop offset="0" stop-color="{CYAN}" stop-opacity="0"/><stop offset=".5" stop-color="{SKY}"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/>'
-            f'<animateTransform attributeName="gradientTransform" type="translate" values="-320 0;1200 0" dur="7s" begin="{delay}s" repeatCount="indefinite"/></linearGradient>')
-    line = lambda y: f'<path d="M0 {y}H1200" stroke="#172033"/><path d="M0 {y}H1200" stroke="url(#sw)" stroke-width="1.8"/>'
-    body = (f'{line(1)}{line(H-1) if last else ""}'
-            f'<text x="28" y="66" style="{MONO}" font-size="13.5" font-weight="700" fill="{CYAN}">{E(idx)}</text>'
-            f'<text x="92" y="62" style="{SANS}" font-size="32" font-weight="700" letter-spacing=".3" fill="#FFFFFF">{E(title)}</text>'
-            f'<text x="92" y="93" style="{MONO}" font-size="13.5" font-weight="400" fill="#94A3B8">{E(desc)}</text>'
-            f'<text x="1120" y="58" text-anchor="end" style="{MONO}" font-size="13" font-weight="700" letter-spacing="2.5" fill="{SKY}">{E(tag)}</text>'
-            f'<text x="1172" y="72" text-anchor="end" style="{MONO}" font-size="24" fill="{CYAN}">→<animateTransform attributeName="transform" type="translate" values="0 0;7 0;0 0" dur="3.2s" repeatCount="indefinite" {EASE}/></text>')
-    return svg(W, H, body, defs, fade_x=.04)
-
-
-def domains():
-    W, H = 1200, 250
-    xs = [150, 450, 750, 1050]
-    c1 = "M0 70 C150 40 300 100 450 70 S750 40 900 70 S1100 90 1200 60"
-    c2 = "M0 60 C150 95 300 45 450 70 S750 100 900 65 S1100 40 1200 75"
-    body = f'<path d="{c1}" fill="none" stroke="url(#lg)" stroke-width="1.5"><animate attributeName="d" values="{c1};{c2};{c1}" dur="12s" repeatCount="indefinite" {EASE}/></path>'
-    for i, ((t, l1, l2), x) in enumerate(zip(DOMAINS, xs)):
-        d = i * 1.1
-        body += (f'<circle cx="{x}" cy="70" r="14" fill="none" stroke="{SKY}"><animate attributeName="r" values="6;30;6" dur="5s" begin="{d}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0;.7" dur="5s" begin="{d}s" repeatCount="indefinite"/></circle>'
-                 f'<circle cx="{x}" cy="70" r="4.5" fill="{CYAN}"/>'
-                 f'<text x="{x}" y="140" text-anchor="middle" style="{SANS}" font-size="22" font-weight="700" letter-spacing=".3" fill="#FFFFFF">{E(t)}</text>'
-                 f'<text x="{x}" y="172" text-anchor="middle" style="{MONO}" font-size="13" font-weight="500" fill="{CYAN}">{E(l1)}</text>'
-                 f'<text x="{x}" y="194" text-anchor="middle" style="{MONO}" font-size="12" fill="#94A3B8">{E(l2)}</text>')
-    return svg(W, H, body, LG, fade_x=.04)
-
-
-def footer():
-    W, H = 1200, 300
-    body = (f'{waves(14, 150, 9, 24, op=(.08, .5))}'
-            f'<text x="600" y="106" text-anchor="middle" style="{TAGLINE}" font-size="30" font-weight="400" letter-spacing=".5" fill="#EDEDF0">understand the system. engineer the intelligence.</text>'
-            f'<text x="600" y="140" text-anchor="middle" style="{MONO}" font-size="11" letter-spacing="6" fill="#55555F">NIRANJAN KRISHNAKUMAR · COIMBATORE</text>')
-    return svg(W, H, body, LG, fade_x=.08, fade_y=.2)
-
-
-# ------------------------------------------------------------------ write assets
-from toolkit import toolkit_svg
-
-def w(name, s): open(f"{A}/{name}.svg", "w", encoding="utf-8").write(s)
-
-_w, _h, _b, _d = toolkit_svg()
-w("toolkit", svg(_w, _h, _b, _d, fade_x=.03, fade_y=.03))
-w("hero", hero()); w("pipeline", pipeline()); w("domains", domains())
-w("pill-portfolio", pill("PORTFOLIO", True, 0)); w("pill-repos", pill("REPOSITORIES", False, -2)); w("pill-paper", pill("IEEE PAPER", False, -4))
-for n, lab in [("d-build", "what i build"), ("d-work", "selected work"), ("d-path", "path"), ("d-kit", "toolkit")]:
-    w(n, divider(lab))
-for i, (idx, t, d, tag, _) in enumerate(ROWS):
-    w(f"row{i+1}", row(idx, t, d, tag, last=i == len(ROWS) - 1, delay=i * .9))
-
-# ------------------------------------------------------------------ README
-im = lambda n, href=None: (f'<a href="{href}"><img src="assets/{n}.svg" width="100%"></a>' if href else f'<img src="assets/{n}.svg" width="100%">')
-pl = lambda n, href: f'<a href="{href}"><img src="assets/{n}.svg" height="46"></a>'
-rows = "\n".join(im(f"row{i+1}", r[4]) for i, r in enumerate(ROWS))
-readme = f'''<div align="center">
-
-{im("hero")}
-
-{pl("pill-portfolio", SITE)}&nbsp;&nbsp;{pl("pill-repos", f"https://github.com/{U}?tab=repositories")}&nbsp;&nbsp;{pl("pill-paper", "https://doi.org/10.1109/EPREC66546.2026.11412040")}
-
-<br><br>
-
-<p align="center">Final-year Electrical &amp; Computer Engineering student at Amrita Vishwa Vidyapeetham, Coimbatore.<br>
-I build intelligence that respects physics — from governing equations to models that run on real hardware.<br>
-<sub>IEEE EPREC 2026 (published) &nbsp;·&nbsp; IEEE SPICES 2026 (accepted)</sub></p>
-
-{im("pipeline")}
-
-{im("d-build")}
-
-{im("domains")}
-
-{im("d-work")}
-
-{rows}
-
-{im("d-path")}
-
-<p align="center"><b>Larsen &amp; Toubro</b> &nbsp;·&nbsp; industry internship, 2026<br>
-<sub>EV powertrain simulation · PMSM / BLDC motor control · DC-DC converters · BMS architecture · CAN · railway SCADA modelling</sub></p>
-
-<p align="center"><b>AWS Academy</b> &nbsp;·&nbsp; cloud foundations, 2026<br>
-<sub>cloud architecture · compute &amp; storage · networking · security</sub></p>
-
-{im("d-kit")}
-
-{im("toolkit")}
-
-<p align="center"><sub>open to research collaborations &nbsp;·&nbsp; ML roles &nbsp;·&nbsp; data engineering challenges</sub></p>
-
-</div>
-'''
-open(f"{ROOT}/README.md", "w", encoding="utf-8").write(readme)
-print("built", ROOT)
+ASSETS.mkdir(exist_ok=True)
+for theme, ink in INK.items():
+    (ASSETS / f"hero-{theme}.svg").write_text(hero(ink))
+    (ASSETS / f"mppt-{theme}.svg").write_text(mppt(ink))
+    (ASSETS / f"grid-{theme}.svg").write_text(grid(ink, PAPER[theme]))
+    (ASSETS / f"stack-{theme}.svg").write_text(stack(ink))
