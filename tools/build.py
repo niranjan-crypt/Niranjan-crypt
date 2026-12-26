@@ -55,7 +55,23 @@ def stack(ink):
             f'@media(prefers-reduced-motion:reduce){{path{{animation:none;opacity:.8}}}}</style>{body}</svg>')
 
 
+# Line icons for the "What I do" grid.
+ICONS = {
+    "pipeline": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    "chart": '<path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8"/>',
+    "segment": '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6.5 7-6.5s7 2.500 7 6.5M16 4.300a4 4 0 0 1 0 7.400M18.500 15c2.200 1 3.500 3 3.500 6"/>',
+    "chip": '<rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+}
+
+
+def icon(ink, body):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{ink}" stroke-width="1.4" '
+            f'stroke-linecap="round" stroke-linejoin="round">{body}</svg>')
+
+
 ASSETS.mkdir(exist_ok=True)
 for theme, ink in INK.items():
     (ASSETS / f"hero-{theme}.svg").write_text(hero(ink))
     (ASSETS / f"stack-{theme}.svg").write_text(stack(ink))
+    for key, body in ICONS.items():
+        (ASSETS / f"{key}-{theme}.svg").write_text(icon(ink, body))

@@ -5,36 +5,50 @@
 
 I build data pipelines, warehouses and dashboards, and use them to answer business questions. My engineering background adds machine learning, sensor data and hardware to that. Final-year Electrical and Computer Engineering at Amrita Vishwa Vidyapeetham, Coimbatore, graduating in 2027.
 
-**[Portfolio](https://niranjan-crypt.github.io)** &nbsp;&nbsp;&nbsp; **[Repositories](https://github.com/niranjan-crypt?tab=repositories)**
+**[Portfolio](https://niranjan-crypt.github.io)** &nbsp;&nbsp;&nbsp; **[Repositories](https://github.com/niranjan-crypt?tab=repositories)** &nbsp;&nbsp;&nbsp; **[niranjankrishnakumar2005@gmail.com](mailto:niranjankrishnakumar2005@gmail.com)**
 
 <br>
 
 ### What I do
 
-**Data engineering**<br>
-ETL pipelines in Python and SQL, star-schema warehouses, automated data quality checks and query tuning, on datasets of 1.5M+ rows.
-
-**Analytics and BI**<br>
-Dashboards and reporting on revenue, retention, product and delivery performance.
-
-**Customer and go-to-market analytics**<br>
-Customer segmentation, cohort retention and cross-sell analysis that show who to target and who is slipping away.
-
-**Machine learning and engineering**<br>
-Computer vision, time-series models and optimisation, applied to energy, sensors and embedded hardware.
-
+<table>
+<tr>
+<td width="50%" valign="top">
 <br>
-
-### Experience
-
-**Larsen & Toubro**, engineering intern, Chennai, 2026<br>
-Railway SCADA and CAN-bus data, sensor data validation, and EV powertrain simulation.
-
-**GK'26 Intercampus Festival**, overall department coordinator, 2026<br>
-Coordinated 200+ participants and tracked spending across 20+ vendors.
-
-**ANOKHA Techfest**, event coordinator, 2025<br>
-Ran 5+ technical events for 300+ participants with a team of 40+.
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg"><img src="assets/pipeline-light.svg" width="28" height="28" alt=""></picture>
+<br><br>
+<b>Data engineering</b><br>
+ETL pipelines in Python and SQL, star-schema warehouses, automated quality checks and query tuning, on datasets of 1.5M+ rows.
+<br><br>
+</td>
+<td width="50%" valign="top">
+<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/chart-dark.svg"><img src="assets/chart-light.svg" width="28" height="28" alt=""></picture>
+<br><br>
+<b>Analytics and BI</b><br>
+Dashboards and reporting on revenue, retention, product and delivery performance.
+<br><br>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/segment-dark.svg"><img src="assets/segment-light.svg" width="28" height="28" alt=""></picture>
+<br><br>
+<b>Customer and go-to-market analytics</b><br>
+Segmentation, cohort retention and cross-sell analysis that show who to target and who is slipping away.
+<br><br>
+</td>
+<td width="50%" valign="top">
+<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/chip-dark.svg"><img src="assets/chip-light.svg" width="28" height="28" alt=""></picture>
+<br><br>
+<b>Machine learning and engineering</b><br>
+Computer vision, time-series models and optimisation, applied to energy, sensors and embedded hardware.
+<br><br>
+</td>
+</tr>
+</table>
 
 <br>
 
@@ -55,11 +69,13 @@ IEEE EPREC 2026. A hybrid optimiser that relieves overloaded transmission lines.
   <img src="assets/stack-light.svg" width="100%" alt="Python, PostgreSQL, MySQL, pandas, NumPy, Plotly, Streamlit, Docker, scikit-learn, TensorFlow, PyTorch, ESP32, Git, Linux">
 </picture>
 
-**Data** &nbsp; SQL, Python, PostgreSQL, MySQL, pandas, ETL, dimensional modelling<br>
-**Analytics** &nbsp; Power BI (DAX), Streamlit, Plotly, Excel<br>
-**Cloud and tools** &nbsp; AWS, Docker, FastAPI, Git, Linux<br>
-**Machine learning** &nbsp; scikit-learn, TensorFlow, PyTorch, OpenCV<br>
-**Engineering** &nbsp; MATLAB, C, C++, ESP32, Raspberry Pi, signal processing
+<table>
+<tr><td width="24%"><b>Data</b></td><td width="76%">SQL, Python, PostgreSQL, MySQL, pandas, NumPy, ETL, dimensional modelling, data quality</td></tr>
+<tr><td width="24%"><b>Analytics</b></td><td width="76%">Power BI (DAX), Streamlit, Plotly, Excel</td></tr>
+<tr><td width="24%"><b>Cloud and tools</b></td><td width="76%">AWS, Docker, FastAPI, Git, Linux</td></tr>
+<tr><td width="24%"><b>Machine learning</b></td><td width="76%">scikit-learn, TensorFlow, PyTorch, OpenCV</td></tr>
+<tr><td width="24%"><b>Engineering</b></td><td width="76%">MATLAB, C, C++, ESP32, Raspberry Pi, signal processing</td></tr>
+</table>
 
 <br>
 
